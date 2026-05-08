@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Queue Management System Simulation</title>
+  <style>
+    :root{
+      --bg:#07111f;
+      --bg2:#0c1830;
+      --panel:rgba(14,24,46,.78);
+      --panel-2:rgba(19,33,61,.88);
+      --line:rgba(255,255,255,.08);
+      --text:#e7eefc;
+      --muted:#9fb2d1;
+      --cyan:#4fd1ff;
+      --teal:#44e0c9;
+      --violet:#8b7dff;
+      --gold:#ffc857;
+      --rose:#ff6b8a;
+      --green:#79f2a3;
+      --shadow:0 18px 50px rgba(0,0,0,.35);
+      --radius:18px;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;background:
+      radial-gradient(circle at 10% 10%, rgba(79,209,255,.13), transparent 22%),
+      radial-gradient(circle at 90% 0%, rgba(139,125,255,.14), transparent 24%),
+      linear-gradient(180deg,var(--bg),var(--bg2));
+      color:var(--text); font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+    body{min-height:100vh}
+    .shell{max-width:1440px;margin:0 auto;padding:20px}
+    .header{
+      display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px;flex-wrap:wrap
+    }
+    .title-wrap h1{margin:0;font-size:clamp(1.45rem,2.8vw,2.35rem);letter-spacing:.3px}
+    .title-wrap p{margin:6px 0 0;color:var(--muted)}
+    .status{
+      display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:999px;
+      background:rgba(255,255,255,.06);border:1px solid var(--line);backdrop-filter:blur(10px)
+    }
+    .status-dot{width:10px;height:10px;border-radius:50%;background:var(--rose);box-shadow:0 0 14px currentColor}
+    .status.running .status-dot{background:var(--green)}
+    .panel{
+      background:var(--panel);
+      border:1px solid var(--line);
+      box-shadow:var(--shadow);
+      border-radius:var(--radius);
+      backdrop-filter:blur(14px);
+    }
+    .controls{padding:16px 16px 10px;margin-bottom:18px}
+    .controls-top{
+      display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px
+    }
+    .btn-row,.preset-row{display:flex;gap:10px;flex-wrap:wrap}
+    button{
+      border:0;cursor:pointer;border-radius:12px;padding:11px 14px;font-weight:700;
+      color:#09111f;background:linear-gradient(135deg,var(--cyan),#9be7ff);transition:.18s transform,.18s opacity,.18s background
+    }
+    button:hover{transform:translateY(-1px)}
+    button.secondary{background:rgba(255,255,255,.08);color:var(--text);border:1px solid var(--line)}
+    button.preset{padding:9px 12px;font-size:.92rem}
+    .controls-grid{
+      display:grid;grid-template-columns:repeat(6,minmax(130px,1fr));gap:14px
+    }
+    .control{
+      background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:14px;padding:12px
+    }
+    .control label{
+      display:flex;justify-content:space-between;gap:8px;font-size:.92rem;color:var(--muted);margin-bottom:8px
+    }
+    .value{color:var(--text);font-weight:800}
+    input[type="range"]{width:100%;accent-color:var(--cyan)}
+    .main-grid{
+      display:grid;grid-template-columns:1.45fr .95fr;gap:18px;margin-bottom:18px
+    }
+    .live-panel{padding:18px}
+    .section-head{
+      display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap
+    }
+    .section-head h2,.chart-panel h3,.stats-panel h3,.log-panel h3{
+      margin:0;font-size:1rem;letter-spacing:.2px
+    }
+    .caption{color:var(--muted);font-size:.9rem}
+    .queue-board{
+      display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px
+    }
+    .queue-lane{
+      background:var(--panel-2);border:1px solid var(--line);border-radius:16px;padding:14px
+    }
+    .lane-head{
+      display:flex;align-items:center;justify-content:space-between;margin-bottom:12px
+    }
+    .lane-tag{
+      display:inline-flex;align-items:center;gap:8px;font-weight:800
+    }
+    .dot{width:10px;height:10px;border-radius:50%}
+    .chips{
+      display:flex;flex-wrap:wrap;gap:8px;min-height:50px
+    }
+    .chip{
+      width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:.78rem;font-weight:900;
+      border:1px solid rgba(255,255,255,.12);color:#08111e
+    }
+    .chip.vip{background:linear-gradient(135deg,var(--gold),#ffe8a8)}
+    .chip.reg{background:linear-gradient(135deg,var(--cyan),#bbf0ff)}
+    .chip.more{
+      width:auto;padding:0 10px;border-radius:999px;background:rgba(255,255,255,.1);color:var(--text)
+    }
+    .teller-grid{
+      display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px
+    }
+    .teller{
+      background:var(--panel-2);border:1px solid var(--line);border-radius:16px;padding:14px;position:relative;overflow:hidden
+    }
+    .teller.busy{box-shadow:inset 0 0 0 1px rgba(79,209,255,.2)}
+    .teller-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+    .pill{
+      font-size:.75rem;font-weight:800;padding:5px 8px;border-radius:999px;border:1px solid var(--line);
+      background:rgba(255,255,255,.06)
+    }
+    .pill.busy{color:var(--cyan)}
+    .pill.idle{color:var(--green)}
+    .teller-body{font-size:.92rem;color:var(--muted);min-height:58px}
+    .teller-body strong{color:var(--text)}
+    .progress{
+      margin-top:12px;height:10px;border-radius:999px;background:rgba(255,255,255,.07);overflow:hidden
+    }
+    .progress > span{
+      display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--violet),var(--cyan))
+    }
+    .side-stack{display:grid;gap:18px}
+    .stats-panel,.log-panel,.chart-panel{padding:16px}
+    .stats-grid{
+      display:grid;grid-template-columns:repeat(2,minmax(120px,1fr));gap:12px
+    }
+    .stat{
+      background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:16px;padding:14px
+    }
+    .stat-label{color:var(--muted);font-size:.86rem;margin-bottom:8px}
+    .stat-value{font-size:1.55rem;font-weight:900;letter-spacing:.2px}
+    .stat-sub{margin-top:6px;color:var(--muted);font-size:.84rem}
+    .log{
+      max-height:342px;overflow:auto;padding-right:4px
+    }
+    .event{
+      display:flex;gap:10px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.06)
+    }
+    .event:last-child{border-bottom:0}
+    .event-time{color:var(--muted);font-size:.8rem;min-width:56px}
+    .event-text{font-size:.92rem}
+    .charts-grid{
+      display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px
+    }
+    .chart-panel canvas{width:100%}
+    .legend-note{color:var(--muted);font-size:.85rem;margin-top:4px}
+    @media (max-width:1100px){
+      .main-grid{grid-template-columns:1fr}
+      .controls-grid{grid-template-columns:repeat(3,minmax(130px,1fr))}
+    }
+    @media (max-width:720px){
+      .controls-grid,.charts-grid,.queue-board,.stats-grid{grid-template-columns:1fr}
+      .shell{padding:14px}
+      button{padding:10px 12px}
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="header">
+      <div class="title-wrap">
+        <h1>Queue Management System Simulation</h1>
+        <p>Interactive model for banking halls and service centers with live queue dynamics, teller activity, and KPI tracking.</p>
+      </div>
+      <div class="status" id="statusBadge">
+        <span class="status-dot"></span>
+        <strong id="statusText">Paused</strong>
+        <span class="caption" id="clockText">00:00:00</span>
+      </div>
+    </div>
+
+    <section class="panel controls">
+      <div class="controls-top">
+        <div class="btn-row">
+          <button id="startBtn">Start Simulation</button>
+          <button class="secondary" id="stepBtn">Step +1 min</button>
+          <button class="secondary" id="resetBtn">Reset</button>
+        </div>
+        <div class="preset-row">
+          <button class="secondary preset" data-preset="bank">Retail Bank</button>
+          <button class="secondary preset" data-preset="service">Service Center</button>
+          <button class="secondary preset" data-preset="peak">Peak Hour</button>
+        </div>
+      </div>
+
+      <div class="controls-grid">
+        <div class="control">
+          <label><span>Arrival Rate</span><span class="value" id="arrivalVal">12 cust/min</span></label>
+          <input id="arrivalRate" type="range" min="2" max="30" step="1" value="12">
+        </div>
+        <div class="control">
+          <label><span>Avg Service Time</span><span class="value" id="serviceVal">4.0 min</span></label>
+          <input id="serviceTime" type="range" min="1.5" max="12" step="0.5" value="4">
+        </div>
+        <div class="control">
+          <label><span>Tellers / Agents</span><span class="value" id="tellerVal">4</span></label>
+          <input id="tellerCount" type="range" min="1" max="8" step="1" value="4">
+        </div>
+        <div class="control">
+          <label><span>VIP Share</span><span class="value" id="vipVal">15%</span></label>
+          <input id="vipShare" type="range" min="0" max="40" step="1" value="15">
+        </div>
+        <div class="control">
+          <label><span>Patience Threshold</span><span class="value" id="patienceVal">12 min</span></label>
+          <input id="patienceTime" type="range" min="3" max="25" step="1" value="12">
+        </div>
+        <div class="control">
+          <label><span>Simulation Speed</span><span class="value" id="speedVal">6×</span></label>
+          <input id="speed" type="range" min="1" max="20" step="1" value="6">
+        </div>
+      </div>
+    </section>
+
+    <section class="main-grid">
+      <section class="panel live-panel">
+        <div class="section-head">
+          <div>
+            <h2>Live Floor View</h2>
+            <div class="caption">VIP customers are always prioritized when an agent becomes available.</div>
+          </div>
+          <div class="pill" id="liveSummary">0 waiting • 0 active</div>
+        </div>
+
+        <div class="queue-board">
+          <div class="queue-lane">
+            <div class="lane-head">
+              <div class="lane-tag"><span class="dot" style="background:var(--gold)"></span>VIP Priority Lane</div>
+              <strong id="vipCount">0</strong>
+            </div>
+            <div class="chips" id="vipQueue"></div>
+          </div>
+          <div class="queue-lane">
+            <div class="lane-head">
+              <div class="lane-tag"><span class="dot" style="background:var(--cyan)"></span>Regular Lane</div>
+              <strong id="regularCount">0</strong>
+            </div>
+            <div class="chips" id="regularQueue"></div>
+          </div>
+        </div>
+
+        <div class="teller-grid" id="tellerGrid"></div>
+      </section>
+
+      <div class="side-stack">
+        <section class="panel stats-panel">
+          <div class="section-head">
+            <h3>Operational KPIs</h3>
+            <div class="caption">Updated in real time</div>
+          </div>
+          <div class="stats-grid">
+            <div class="stat">
+              <div class="stat-label">Current Queue</div>
+              <div class="stat-value" id="kpiQueue">0</div>
+              <div class="stat-sub" id="kpiQueueSub">0 VIP • 0 Regular</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">Avg Wait (Served)</div>
+              <div class="stat-value" id="kpiAvgWait">0.0m</div>
+              <div class="stat-sub">Across completed customers</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">Current Wait</div>
+              <div class="stat-value" id="kpiCurrentWait">0.0m</div>
+              <div class="stat-sub">Average among waiting customers</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">Utilization</div>
+              <div class="stat-value" id="kpiUtil">0%</div>
+              <div class="stat-sub">Cumulative teller occupancy</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">Served / Abandoned</div>
+              <div class="stat-value" id="kpiServed">0 / 0</div>
+              <div class="stat-sub">Completed vs left queue</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">Service Level</div>
+              <div class="stat-value" id="kpiSla">0%</div>
+              <div class="stat-sub">Served within 5 minutes</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel log-panel">
+          <div class="section-head">
+            <h3>Event Stream</h3>
+            <div class="caption">Latest queue events</div>
+          </div>
+          <div class="log" id="eventLog"></div>
+        </section>
+      </div>
+    </section>
+
+    <section class="charts-grid">
+      <section class="panel chart-panel">
+        <div class="section-head">
+          <h3>Queue Dynamics</h3>
+          <div class="caption">Length, current wait, and active tellers</div>
+        </div>
+        <canvas id="trendChart"></canvas>
+      </section>
+
+      <section class="panel chart-panel">
+        <div class="section-head">
+          <h3>Customer Type Performance</h3>
+          <div class="caption">VIP vs regular outcomes</div>
+        </div>
+        <canvas id="typeChart"></canvas>
+      </section>
+
+      <section class="panel chart-panel">
+        <div class="section-head">
+          <h3>Teller Throughput</h3>
+          <div class="caption">Completed customers by teller</div>
+        </div>
+        <canvas id="throughputChart"></canvas>
+      </section>
+
+      <section class="panel chart-panel">
+        <div class="section-head">
+          <h3>Queue Flow Mix</h3>
+          <div class="caption">Current and cumulative customer states</div>
+        </div>
+        <canvas id="flowChart"></canvas>
+      </section>
+    </section>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    const $ = id => document.getElementById(id);
+
+    const settings = {
+      arrivalRate: 12,
+      serviceTime: 4,
+      tellerCount: 4,
+      vipShare: 15,
+      patienceTime: 12,
+      speed: 6
+    };
+
+    const state = {
+      running: false,
+      time: 0,
+      nextId: 1,
+      queueVIP: [],
+      queueRegular: [],
+      tellers: [],
+      served: 0,
+      abandoned: 0,
+      totalWait: 0,
+      capacityTime: 0,
+      servedWithinTarget: 0,
+      waitByType: { VIP: 0, Regular: 0 },
+      servedByType: { VIP: 0, Regular: 0 },
+      log: [],
+      chartsLastPushedAt: 0
+    };
+
+    const ui = {
+      arrivalRate: $("arrivalRate"),
+      serviceTime: $("serviceTime"),
+      tellerCount: $("tellerCount"),
+      vipShare: $("vipShare"),
+      patienceTime: $("patienceTime"),
+      speed: $("speed")
+    };
+
+    const chartTheme = {
+      grid: "rgba(255,255,255,.08)",
+      ticks: "#bdd0ee",
+      queue: "#4fd1ff",
+      wait: "#ffc857",
+      active: "#8b7dff",
+      vip: "#ffc857",
+      reg: "#4fd1ff",
+      served: "#79f2a3",
+      abandoned: "#ff6b8a",
+      inService: "#8b7dff"
+    };
+
+    let trendChart, typeChart, throughputChart, flowChart, timer;
+
+    function formatTime(sec){
+      const h = String(Math.floor(sec/3600)).padStart(2,"0");
+      const m = String(Math.floor((sec%3600)/60)).padStart(2,"0");
+      const s = String(sec%60).padStart(2,"0");
+      return `${h}:${m}:${s}`;
+    }
+
+    function shortTime(sec){
+      const h = Math.floor(sec/3600);
+      const m = String(Math.floor((sec%3600)/60)).padStart(2,"0");
+      const s = String(sec%60).padStart(2,"0");
+      return h > 0 ? `${h}:${m}:${s}` : `${m}:${s}`;
+    }
+
+    function totalWaiting(){
+      return state.queueVIP.length + state.queueRegular.length;
+    }
+
+    function activeTellers(){
+      return state.tellers.filter(t => t.busy).length;
+    }
+
+    function addLog(text){
+      state.log.unshift({ time: shortTime(state.time), text });
+      state.log = state.log.slice(0, 18);
+      $("eventLog").innerHTML = state.log.map(e => `
+        <div class="event">
+          <div class="event-time">${e.time}</div>
+          <div class="event-text">${e.text}</div>
+        </div>
+      `).join("");
+    }
+
+    function poisson(lambda){
+      if (lambda <= 0) return 0;
+      const L = Math.exp(-lambda);
+      let p = 1, k = 0;
+      do { k++; p *= Math.random(); } while (p > L);
+      return k - 1;
+    }
+
+    function sampleServiceSeconds(meanMin){
+      const mean = meanMin * 60;
+      return Math.max(30, Math.round((-Math.log(1 - Math.random()) * mean * 0.75) + mean * 0.35));
+    }
+
+    function samplePatienceSeconds(meanMin){
+      const mean = meanMin * 60;
+      return Math.max(60, Math.round((-Math.log(1 - Math.random()) * mean * 0.55) + mean * 0.55));
+    }
+
+    function createCustomer(){
+      const type = Math.random() * 100 < settings.vipShare ? "VIP" : "Regular";
+      return {
+        id: state.nextId++,
+        type,
+        arrivalTime: state.time,
+        serviceDuration: sampleServiceSeconds(settings.serviceTime),
+        patience: samplePatienceSeconds(settings.patienceTime)
+      };
+    }
+
+    function createTeller(i){
+      return {
+        id: i + 1,
+        busy: false,
+        customer: null,
+        remaining: 0,
+        duration: 0,
+        served: 0,
+        totalBusy: 0
+      };
+    }
+
+    function setTellerCount(n){
+      const current = state.tellers.length;
+      if (n > current){
+        for (let i = current; i < n; i++) state.tellers.push(createTeller(i));
+      } else if (n < current){
+        const removed = state.tellers.splice(n);
+        removed.reverse().forEach(t => {
+          if (t.busy && t.customer){
+            t.customer.serviceDuration = Math.max(30, t.remaining);
+            if (t.customer.type === "VIP") state.queueVIP.unshift(t.customer);
+            else state.queueRegular.unshift(t.customer);
+            addLog(`Teller ${t.id} closed; Customer #${t.customer.id} returned to queue.`);
+          }
+        });
+      }
+      settings.tellerCount = n;
+      syncThroughputChart();
+    }
+
+    function assignCustomers(){
+      state.tellers.forEach(t => {
+        if (t.busy) return;
+        const next = state.queueVIP.length ? state.queueVIP.shift() : state.queueRegular.shift();
+        if (!next) return;
+        t.busy = true;
+        t.customer = next;
+        t.remaining = next.serviceDuration;
+        t.duration = next.serviceDuration;
+      });
+    }
+
+    function processAbandonments(){
+      const handle = queue => {
+        const keep = [];
+        for (const c of queue){
+          const waited = state.time - c.arrivalTime;
+          if (waited >= c.patience){
+            state.abandoned++;
+            addLog(`Customer #${c.id} (${c.type}) left after waiting ${Math.round(waited/60)}m.`);
+          } else keep.push(c);
+        }
+        return keep;
+      };
+      state.queueVIP = handle(state.queueVIP);
+      state.queueRegular = handle(state.queueRegular);
+    }
+
+    function updateTellers(){
+      state.capacityTime += state.tellers.length;
+      state.tellers.forEach(t => {
+        if (!t.busy) return;
+        t.remaining--;
+        t.totalBusy++;
+        if (t.remaining <= 0){
+          const c = t.customer;
+          const wait = c.serviceStartTime ? c.serviceStartTime - c.arrivalTime : 0;
+          state.served++;
+          state.totalWait += wait;
+          state.servedByType[c.type]++;
+          state.waitByType[c.type] += wait;
+          if (wait <= 300) state.servedWithinTarget++;
+          t.served++;
+          addLog(`Customer #${c.id} (${c.type}) completed at Teller ${t.id}.`);
+          t.busy = false;
+          t.customer = null;
+          t.remaining = 0;
+          t.duration = 0;
+        }
+      });
+    }
+
+    function processArrivals(){
+      const arrivals = poisson(settings.arrivalRate / 60);
+      if (arrivals > 0) addLog(`${arrivals} new customer${arrivals > 1 ? "s" : ""} arrived.`);
+      for (let i = 0; i < arrivals; i++){
+        const c = createCustomer();
+        if (c.type === "VIP") state.queueVIP.push(c);
+        else state.queueRegular.push(c);
+      }
+    }
+
+    function stampServiceStart(){
+      state.tellers.forEach(t => {
+        if (t.busy && !t.customer.serviceStartTime) t.customer.serviceStartTime = state.time;
+      });
+    }
+
+    function currentAverageWaitSec(){
+      const all = [...state.queueVIP, ...state.queueRegular];
+      if (!all.length) return 0;
+      const total = all.reduce((sum, c) => sum + (state.time - c.arrivalTime), 0);
+      return total / all.length;
+    }
+
+    function utilizationPct(){
+      const busy = state.tellers.reduce((sum, t) => sum + t.totalBusy, 0);
+      return state.capacityTime ? (busy / state.capacityTime) * 100 : 0;
+    }
+
+    function simulateStep(){
+      state.time++;
+      updateTellers();
+      processArrivals();
+      processAbandonments();
+      assignCustomers();
+      stampServiceStart();
+      if (state.time - state.chartsLastPushedAt >= 30){
+        pushTrendPoint();
+        state.chartsLastPushedAt = state.time;
+      }
+    }
+
+    function pushTrendPoint(){
+      const label = shortTime(state.time);
+      trendChart.data.labels.push(label);
+      trendChart.data.datasets[0].data.push(totalWaiting());
+      trendChart.data.datasets[1].data.push((currentAverageWaitSec()/60).toFixed(2));
+      trendChart.data.datasets[2].data.push(activeTellers());
+      if (trendChart.data.labels.length > 40){
+        trendChart.data.labels.shift();
+        trendChart.data.datasets.forEach(d => d.data.shift());
+      }
+      trendChart.update("none");
+    }
+
+    function syncTypeChart(){
+      const vipServed = state.servedByType.VIP || 0;
+      const regServed = state.servedByType.Regular || 0;
+      typeChart.data.datasets[0].data = [
+        vipServed ? +(state.waitByType.VIP / vipServed / 60).toFixed(2) : 0,
+        regServed ? +(state.waitByType.Regular / regServed / 60).toFixed(2) : 0
+      ];
+      typeChart.data.datasets[1].data = [vipServed, regServed];
+      typeChart.update("none");
+    }
+
+    function syncThroughputChart(){
+      throughputChart.data.labels = state.tellers.map(t => `Teller ${t.id}`);
+      throughputChart.data.datasets[0].data = state.tellers.map(t => t.served);
+      throughputChart.update("none");
+    }
+
+    function syncFlowChart(){
+      flowChart.data.datasets[0].data = [
+        state.queueVIP.length,
+        state.queueRegular.length,
+        activeTellers(),
+        state.served,
+        state.abandoned
+      ];
+      flowChart.update("none");
+    }
+
+    function renderQueue(targetId, list, cls){
+      const el = $(targetId);
+      const visible = list.slice(0, 18);
+      el.innerHTML = visible.map(c => `<div class="chip ${cls}" title="Customer #${c.id}">${c.id}</div>`).join("") +
+        (list.length > 18 ? `<div class="chip more">+${list.length - 18} more</div>` : "");
+    }
+
+    function renderTellers(){
+      $("tellerGrid").innerHTML = state.tellers.map(t => {
+        const pct = t.duration ? Math.max(5, Math.round((1 - t.remaining / t.duration) * 100)) : 0;
+        return `
+          <div class="teller ${t.busy ? "busy" : ""}">
+            <div class="teller-head">
+              <strong>Teller ${t.id}</strong>
+              <span class="pill ${t.busy ? "busy" : "idle"}">${t.busy ? "Busy" : "Idle"}</span>
+            </div>
+            <div class="teller-body">
+              ${t.busy ? `
+                <div><strong>Customer #${t.customer.id}</strong> · ${t.customer.type}</div>
+                <div>Remaining: ${Math.ceil(t.remaining/60)}m • Served: ${t.served}</div>
+              ` : `
+                <div><strong>No active customer</strong></div>
+                <div>Ready for next assignment • Served: ${t.served}</div>
+              `}
+            </div>
+            <div class="progress"><span style="width:${pct}%"></span></div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderKPIs(){
+      const avgWait = state.served ? state.totalWait / state.served / 60 : 0;
+      const currWait = currentAverageWaitSec() / 60;
+      const sla = state.served ? (state.servedWithinTarget / state.served) * 100 : 0;
+      $("clockText").textContent = formatTime(state.time);
+      $("kpiQueue").textContent = totalWaiting();
+      $("kpiQueueSub").textContent = `${state.queueVIP.length} VIP • ${state.queueRegular.length} Regular`;
+      $("kpiAvgWait").textContent = `${avgWait.toFixed(1)}m`;
+      $("kpiCurrentWait").textContent = `${currWait.toFixed(1)}m`;
+      $("kpiUtil").textContent = `${utilizationPct().toFixed(0)}%`;
+      $("kpiServed").textContent = `${state.served} / ${state.abandoned}`;
+      $("kpiSla").textContent = `${sla.toFixed(0)}%`;
+      $("vipCount").textContent = state.queueVIP.length;
+      $("regularCount").textContent = state.queueRegular.length;
+      $("liveSummary").textContent = `${totalWaiting()} waiting • ${activeTellers()} active`;
+      const status = $("statusBadge");
+      status.classList.toggle("running", state.running);
+      $("statusText").textContent = state.running ? "Running" : "Paused";
+    }
+
+    function renderAll(){
+      renderQueue("vipQueue", state.queueVIP, "vip");
+      renderQueue("regularQueue", state.queueRegular, "reg");
+      renderTellers();
+      renderKPIs();
+      syncTypeChart();
+      syncThroughputChart();
+      syncFlowChart();
+    }
+
+    function resetSimulation(){
+      state.time = 0;
+      state.nextId = 1;
+      state.queueVIP = [];
+      state.queueRegular = [];
+      state.served = 0;
+      state.abandoned = 0;
+      state.totalWait = 0;
+      state.capacityTime = 0;
+      state.servedWithinTarget = 0;
+      state.waitByType = { VIP: 0, Regular: 0 };
+      state.servedByType = { VIP: 0, Regular: 0 };
+      state.log = [];
+      state.chartsLastPushedAt = 0;
+      state.tellers = [];
+      for (let i = 0; i < settings.tellerCount; i++) state.tellers.push(createTeller(i));
+
+      trendChart.data.labels = [];
+      trendChart.data.datasets.forEach(d => d.data = []);
+      trendChart.update("none");
+
+      throughputChart.data.labels = state.tellers.map(t => `Teller ${t.id}`);
+      throughputChart.data.datasets[0].data = state.tellers.map(() => 0);
+      throughputChart.update("none");
+
+      typeChart.data.datasets[0].data = [0,0];
+      typeChart.data.datasets[1].data = [0,0];
+      typeChart.update("none");
+
+      flowChart.data.datasets[0].data = [0,0,0,0,0];
+      flowChart.update("none");
+
+      addLog("Simulation reset.");
+      renderAll();
+    }
+
+    function applyPreset(name){
+      const presets = {
+        bank:    { arrivalRate: 12, serviceTime: 4, tellerCount: 4, vipShare: 15, patienceTime: 12, speed: 6 },
+        service: { arrivalRate: 8,  serviceTime: 7, tellerCount: 5, vipShare: 6,  patienceTime: 18, speed: 6 },
+        peak:    { arrivalRate: 22, serviceTime: 5, tellerCount: 5, vipShare: 20, patienceTime: 9,  speed: 8 }
+      };
+      const p = presets[name];
+      if (!p) return;
+      Object.assign(settings, p);
+      ui.arrivalRate.value = p.arrivalRate;
+      ui.serviceTime.value = p.serviceTime;
+      ui.tellerCount.value = p.tellerCount;
+      ui.vipShare.value = p.vipShare;
+      ui.patienceTime.value = p.patienceTime;
+      ui.speed.value = p.speed;
+      refreshControlLabels();
+      resetSimulation();
+      addLog(`Preset loaded: ${name === "bank" ? "Retail Bank" : name === "service" ? "Service Center" : "Peak Hour"}.`);
+    }
+
+    function refreshControlLabels(){
+      $("arrivalVal").textContent = `${settings.arrivalRate} cust/min`;
+      $("serviceVal").textContent = `${(+settings.serviceTime).toFixed(1)} min`;
+      $("tellerVal").textContent = settings.tellerCount;
+      $("vipVal").textContent = `${settings.vipShare}%`;
+      $("patienceVal").textContent = `${settings.patienceTime} min`;
+      $("speedVal").textContent = `${settings.speed}×`;
+    }
+
+    function buildCharts(){
+      const common = {
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: {
+          legend: { labels: { color: chartTheme.ticks, boxWidth: 12, usePointStyle: true } }
+        },
+        scales: {
+          x: { ticks: { color: chartTheme.ticks }, grid: { color: chartTheme.grid } },
+          y: { ticks: { color: chartTheme.ticks }, grid: { color: chartTheme.grid } }
+        }
+      };
+
+      trendChart = new Chart($("trendChart"), {
+        type: "line",
+        data: {
+          labels: [],
+          datasets: [
+            { label: "Queue Length", data: [], borderColor: chartTheme.queue, backgroundColor: "rgba(79,209,255,.15)", tension: .35, fill: true, pointRadius: 0, borderWidth: 2.2 },
+            { label: "Current Wait (min)", data: [], borderColor: chartTheme.wait, backgroundColor: "rgba(255,200,87,.12)", tension: .35, pointRadius: 0, borderWidth: 2.2, yAxisID: "y1" },
+            { label: "Active Tellers", data: [], borderColor: chartTheme.active, backgroundColor: "rgba(139,125,255,.12)", tension: .35, pointRadius: 0, borderWidth: 2.2 }
+          ]
+        },
+        options: {
+          ...common,
+          interaction:{mode:"index",intersect:false},
+          scales: {
+            x: { ticks: { color: chartTheme.ticks }, grid: { color: chartTheme.grid } },
+            y: { ticks: { color: chartTheme.ticks }, grid: { color: chartTheme.grid }, beginAtZero:true, title:{display:true,text:"Customers",color:chartTheme.ticks} },
+            y1: { position:"right", ticks:{ color: chartTheme.ticks }, grid:{ drawOnChartArea:false }, beginAtZero:true, title:{display:true,text:"Minutes",color:chartTheme.ticks} }
+          }
+        }
+      });
+
+      typeChart = new Chart($("typeChart"), {
+        type: "bar",
+        data: {
+          labels: ["VIP", "Regular"],
+          datasets: [
+            { label: "Avg Wait (min)", data: [0,0], backgroundColor: [chartTheme.vip, chartTheme.reg], borderRadius: 8, yAxisID: "y" },
+            { label: "Served Count", data: [0,0], backgroundColor: ["rgba(255,200,87,.35)","rgba(79,209,255,.35)"], borderColor: [chartTheme.vip, chartTheme.reg], borderWidth: 1.2, borderRadius: 8, yAxisID: "y1" }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: true,
+          plugins: { legend: { labels: { color: chartTheme.ticks } } },
+          scales: {
+            x: { ticks: { color: chartTheme.ticks }, grid: { color: chartTheme.grid } },
+            y: { beginAtZero:true, ticks: { color: chartTheme.ticks }, grid: { color: chartTheme.grid }, title:{display:true,text:"Minutes",color:chartTheme.ticks} },
+            y1: { beginAtZero:true, position:"right", ticks:{ color: chartTheme.ticks }, grid:{ drawOnChartArea:false }, title:{display:true,text:"Customers",color:chartTheme.ticks} }
+          }
+        }
+      });
+
+      throughputChart = new Chart($("throughputChart"), {
+        type: "bar",
+        data: {
+          labels: [],
+          datasets: [
+            { label: "Served", data: [], backgroundColor: "rgba(121,242,163,.55)", borderColor: chartTheme.served, borderWidth: 1.2, borderRadius: 8 }
+          ]
+        },
+        options: {
+          ...common,
+          plugins: { legend: { display:false } },
+          scales: {
+            x: { ticks: { color: chartTheme.ticks }, grid: { display:false } },
+            y: { beginAtZero:true, ticks:{ color: chartTheme.ticks }, grid:{ color: chartTheme.grid } }
+          }
+        }
+      });
+
+      flowChart = new Chart($("flowChart"), {
+        type: "doughnut",
+        data: {
+          labels: ["Waiting VIP", "Waiting Regular", "In Service", "Served", "Abandoned"],
+          datasets: [{
+            data: [0,0,0,0,0],
+            backgroundColor: [chartTheme.vip, chartTheme.reg, chartTheme.inService, chartTheme.served, chartTheme.abandoned],
+            borderColor: "#101d35",
+            borderWidth: 3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: true,
+          cutout: "62%",
+          plugins: { legend: { position:"bottom", labels:{ color: chartTheme.ticks, boxWidth:12 } } }
+        }
+      });
+    }
+
+    function bindControls(){
+      ui.arrivalRate.addEventListener("input", e => { settings.arrivalRate = +e.target.value; refreshControlLabels(); });
+      ui.serviceTime.addEventListener("input", e => { settings.serviceTime = +e.target.value; refreshControlLabels(); });
+      ui.tellerCount.addEventListener("input", e => { setTellerCount(+e.target.value); refreshControlLabels(); renderAll(); });
+      ui.vipShare.addEventListener("input", e => { settings.vipShare = +e.target.value; refreshControlLabels(); });
+      ui.patienceTime.addEventListener("input", e => { settings.patienceTime = +e.target.value; refreshControlLabels(); });
+      ui.speed.addEventListener("input", e => { settings.speed = +e.target.value; refreshControlLabels(); });
+
+      $("startBtn").addEventListener("click", () => {
+        state.running = !state.running;
+        $("startBtn").textContent = state.running ? "Pause Simulation" : "Start Simulation";
+        renderKPIs();
+      });
+
+      $("stepBtn").addEventListener("click", () => {
+        const wasRunning = state.running;
+        state.running = false;
+        for (let i = 0; i < 60; i++) simulateStep();
+        renderAll();
+        state.running = wasRunning;
+        renderKPIs();
+      });
+
+      $("resetBtn").addEventListener("click", () => {
+        state.running = false;
+        $("startBtn").textContent = "Start Simulation";
+        resetSimulation();
+      });
+
+      document.querySelectorAll("[data-preset]").forEach(btn => {
+        btn.addEventListener("click", () => applyPreset(btn.dataset.preset));
+      });
+    }
+
+    function startLoop(){
+      timer = setInterval(() => {
+        if (!state.running) return;
+        for (let i = 0; i < settings.speed; i++) simulateStep();
+        renderAll();
+      }, 220);
+    }
+
+    buildCharts();
+    bindControls();
+    refreshControlLabels();
+    resetSimulation();
+    startLoop();
+  </script>
+</body>
+</html>
